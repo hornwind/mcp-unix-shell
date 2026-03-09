@@ -1,6 +1,6 @@
 module github.com/gamunu/mcp-unix-shell
 
-go 1.23
+go 1.26.1
 
 require github.com/mark3labs/mcp-go v0.18.0
 

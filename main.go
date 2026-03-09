@@ -82,6 +82,9 @@ func NewShellServer(allowedCommands string) (*ShellServer, error) {
 			mcp.Description("The command to execute"),
 			mcp.Required(),
 		),
+		mcp.WithString("directory",
+			mcp.Description("The directory to execute the command in"),
+		),
 		mcp.WithString("shell",
 			mcp.Description("The shell to use (bash or zsh)"),
 		),
@@ -154,7 +157,7 @@ func (s *ShellServer) getHistory(limit int) []CommandExecution {
 }
 
 // executeCommand executes a shell command and returns its output
-func (s *ShellServer) executeCommand(command string, shell string) CommandExecution {
+func (s *ShellServer) executeCommand(command, shell, directory string) CommandExecution {
 	if shell == "" {
 		shell = DEFAULT_SHELL
 	}
@@ -183,6 +186,11 @@ func (s *ShellServer) executeCommand(command string, shell string) CommandExecut
 
 	// Create the command
 	cmd := exec.CommandContext(ctx, shell, "-c", command)
+
+	// Set the working directory
+	if directory != "" {
+		cmd.Dir = directory
+	}
 
 	// Capture both stdout and stderr
 	output, err := cmd.CombinedOutput()
@@ -255,8 +263,13 @@ func (s *ShellServer) handleExecuteCommand(
 		}, nil
 	}
 
+	directory := ""
+	if dirArg, ok := request.Params.Arguments["directory"].(string); ok && dirArg != "" {
+		directory = dirArg
+	}
+
 	// Execute the command
-	execution := s.executeCommand(command, shell)
+	execution := s.executeCommand(command, shell, directory)
 
 	// Add to history
 	s.addToHistory(execution)
